@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QuizMaster — Test Your Knowledge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════
+   VARIABLES & RESET
+══════════════════════════════════════ */
+:root{
+  --bg:        #08080f;
+  --surface:   #10101c;
+  --surface2:  #16162a;
+  --border:    #1e1e38;
+  --border2:   #2a2a50;
+  --accent:    #6c63ff;
+  --accent2:   #ff6584;
+  --green:     #00e5a0;
+  --red:       #ff4d6d;
+  --yellow:    #ffd166;
+  --text:      #eeeeff;
+  --text2:     #8888bb;
+  --text3:     #44445a;
+  --radius:    14px;
+  --radius-sm: 8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Outfit',sans-serif;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:1.5rem;
+  overflow-x:hidden;
+}
+
+/* background grid */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(108,99,255,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(108,99,255,.04) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* glow blobs */
+body::after{
+  content:'';
+  position:fixed;
+  width:500px;height:500px;
+  background:radial-gradient(circle,rgba(108,99,255,.12) 0%,transparent 70%);
+  top:-100px;right:-100px;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ══════════════════════════════════════
+   SCREENS
+══════════════════════════════════════ */
+.screen{
+  position:relative;z-index:1;
+  width:100%;max-width:680px;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  gap:1.5rem;
+  animation:fadeUp .4s ease both;
+}
+.screen.active{display:flex}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(18px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ══════════════════════════════════════
+   CARD
+══════════════════════════════════════ */
+.card{
+  width:100%;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:2rem;
+  position:relative;
+  overflow:hidden;
+}
+.card::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(108,99,255,.5),transparent);
+}
+
+/* ══════════════════════════════════════
+   TYPOGRAPHY
+══════════════════════════════════════ */
+h1{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(2.2rem,6vw,3.5rem);
+  font-weight:800;
+  line-height:1;
+  letter-spacing:-1px;
+  text-align:center;
+  background:linear-gradient(135deg,#fff 30%,var(--accent));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.subtitle{
+  font-size:1rem;color:var(--text2);
+  text-align:center;line-height:1.6;
+  max-width:420px;
+}
+.section-label{
+  font-size:.7rem;letter-spacing:3px;
+  text-transform:uppercase;color:var(--text3);
+  font-weight:600;
+}
+
+/* ══════════════════════════════════════
+   HOME SCREEN
+══════════════════════════════════════ */
+.logo-icon{
+  width:72px;height:72px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:20px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:2rem;
+  box-shadow:0 0 40px rgba(108,99,255,.4);
+}
+
+/* Category grid */
+.cat-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:.75rem;
+  width:100%;
+}
+.cat-card{
+  background:var(--surface2);
+  border:1.5px solid var(--border);
+  border-radius:var(--radius);
+  padding:1.25rem 1rem;
+  cursor:pointer;
+  text-align:center;
+  transition:all .2s;
+  display:flex;flex-direction:column;align-items:center;gap:.5rem;
+}
+.cat-card:hover,.cat-card.selected{
+  border-color:var(--accent);
+  background:rgba(108,99,255,.1);
+  transform:translateY(-2px);
+}
+.cat-card.selected{
+  box-shadow:0 0 20px rgba(108,99,255,.25);
+}
+.cat-icon{font-size:1.8rem}
+.cat-name{font-size:.85rem;font-weight:600;color:var(--text)}
+.cat-count{font-size:.72rem;color:var(--text3)}
+
+/* Difficulty row */
+.diff-row{display:flex;gap:.6rem;width:100%;flex-wrap:wrap}
+.diff-btn{
+  flex:1;min-width:90px;
+  padding:.6rem;
+  border-radius:var(--radius-sm);
+  border:1.5px solid var(--border);
+  background:var(--surface2);
+  color:var(--text2);
+  font-family:'Outfit',sans-serif;
+  font-size:.82rem;font-weight:600;
+  cursor:pointer;transition:all .18s;
+  text-transform:uppercase;letter-spacing:1px;
+}
+.diff-btn:hover{background:var(--surface);color:var(--text)}
+.diff-btn.active.easy {border-color:var(--green);color:var(--green);background:rgba(0,229,160,.08)}
+.diff-btn.active.medium{border-color:var(--yellow);color:var(--yellow);background:rgba(255,209,102,.08)}
+.diff-btn.active.hard {border-color:var(--red);color:var(--red);background:rgba(255,77,109,.08)}
+
+/* Start button */
+.start-btn{
+  width:100%;padding:1rem;
+  background:linear-gradient(135deg,var(--accent),#8b5cf6);
+  border:0;border-radius:var(--radius);
+  color:#fff;
+  font-family:'Syne',sans-serif;
+  font-size:1.1rem;font-weight:700;
+  cursor:pointer;
+  letter-spacing:.5px;
+  transition:all .2s;
+  box-shadow:0 4px 24px rgba(108,99,255,.35);
+}
+.start-btn:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(108,99,255,.5)}
+.start-btn:active{transform:translateY(0)}
+.start-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* ══════════════════════════════════════
+   QUIZ SCREEN
+══════════════════════════════════════ */
+
+/* Top bar */
+.quiz-header{
+  width:100%;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:1rem;
+}
+.quiz-meta{display:flex;flex-direction:column;gap:2px}
+.quiz-cat-label{font-size:.72rem;letter-spacing:2px;text-transform:uppercase;color:var(--text3)}
+.quiz-diff-label{font-size:.8rem;font-weight:600}
+.quiz-diff-label.easy{color:var(--green)}
+.quiz-diff-label.medium{color:var(--yellow)}
+.quiz-diff-label.hard{color:var(--red)}
+
+/* Timer */
+.timer-wrap{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.timer-ring{
+  position:relative;width:52px;height:52px;
+}
+.timer-ring svg{transform:rotate(-90deg)}
+.timer-ring circle{
+  fill:none;stroke-width:3;
+  stroke-linecap:round;
+}
+.timer-bg{stroke:var(--border2)}
+.timer-fg{
+  stroke:var(--accent);
+  stroke-dasharray:138;
+  stroke-dashoffset:0;
+  transition:stroke-dashoffset .9s linear, stroke .3s;
+}
+.timer-num{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;
+}
+
+/* Progress */
+.progress-wrap{width:100%;display:flex;flex-direction:column;gap:6px}
+.progress-info{display:flex;justify-content:space-between;font-size:.78rem;color:var(--text2)}
+.progress-bar{
+  width:100%;height:5px;
+  background:var(--border);
+  border-radius:99px;overflow:hidden;
+}
+.progress-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  border-radius:99px;
+  transition:width .4s ease;
+}
+
+/* Score streak */
+.score-row{display:flex;gap:.75rem}
+.badge{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:.4rem .8rem;
+  display:flex;align-items:center;gap:.4rem;
+  font-size:.82rem;font-weight:600;
+}
+.badge .icon{font-size:1rem}
+.badge .val{color:var(--text)}
+
+/* Question */
+.q-number{
+  font-size:.72rem;letter-spacing:3px;text-transform:uppercase;color:var(--text3);
+}
+.q-text{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(1.1rem,3vw,1.4rem);
+  font-weight:700;line-height:1.4;
+  color:var(--text);
+}
+
+/* Options */
+.options{
+  display:flex;flex-direction:column;gap:.65rem;
+  width:100%;
+}
+.option{
+  width:100%;
+  background:var(--surface2);
+  border:1.5px solid var(--border);
+  border-radius:var(--radius);
+  padding:.9rem 1.1rem;
+  display:flex;align-items:center;gap:.9rem;
+  cursor:pointer;
+  text-align:left;
+  transition:all .18s;
+  font-family:'Outfit',sans-serif;
+  font-size:.95rem;color:var(--text);
+  position:relative;overflow:hidden;
+}
+.option::before{
+  content:'';
+  position:absolute;inset:0;
+  background:var(--accent);
+  opacity:0;transition:opacity .18s;
+}
+.option:hover:not(.disabled)::before{opacity:.06}
+.option:hover:not(.disabled){border-color:var(--border2);transform:translateX(3px)}
+.option-key{
+  width:28px;height:28px;min-width:28px;
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.75rem;font-weight:700;color:var(--text2);
+  font-family:'Syne',sans-serif;
+  transition:all .18s;
+  position:relative;z-index:1;
+}
+.option-text{position:relative;z-index:1;line-height:1.4}
+.option.correct{
+  border-color:var(--green);
+  background:rgba(0,229,160,.1);
+}
+.option.correct .option-key{
+  background:var(--green);color:#000;border-color:var(--green);
+}
+.option.wrong{
+  border-color:var(--red);
+  background:rgba(255,77,109,.1);
+}
+.option.wrong .option-key{
+  background:var(--red);color:#fff;border-color:var(--red);
+}
+.option.disabled{cursor:default;transform:none}
+.option.dimmed{opacity:.4}
+
+/* Feedback */
+.feedback{
+  width:100%;padding:.9rem 1.1rem;
+  border-radius:var(--radius);
+  font-size:.9rem;line-height:1.5;
+  display:none;
+}
+.feedback.correct{
+  background:rgba(0,229,160,.08);
+  border:1px solid rgba(0,229,160,.3);
+  color:var(--green);
+}
+.feedback.wrong{
+  background:rgba(255,77,109,.08);
+  border:1px solid rgba(255,77,109,.3);
+  color:#ff8fa3;
+}
+.feedback strong{display:block;margin-bottom:3px}
+
+/* Next btn */
+.next-btn{
+  width:100%;padding:.85rem;
+  background:var(--surface2);
+  border:1.5px solid var(--border2);
+  border-radius:var(--radius);
+  color:var(--text);
+  font-family:'Syne',sans-serif;
+  font-size:.95rem;font-weight:700;
+  cursor:pointer;
+  letter-spacing:.5px;
+  transition:all .18s;
+  display:none;
+}
+.next-btn:hover{background:var(--accent);border-color:var(--accent);box-shadow:0 0 20px rgba(108,99,255,.3)}
+
+/* ══════════════════════════════════════
+   RESULTS SCREEN
+══════════════════════════════════════ */
+.result-circle{
+  width:130px;height:130px;
+  background:var(--surface2);
+  border:3px solid var(--border2);
+  border-radius:50%;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:2px;
+  position:relative;
+}
+.result-pct{
+  font-family:'Syne',sans-serif;
+  font-size:2.2rem;font-weight:800;
+}
+.result-pct.s-great{color:var(--green)}
+.result-pct.s-good {color:var(--yellow)}
+.result-pct.s-ok   {color:var(--accent)}
+.result-pct.s-bad  {color:var(--red)}
+.result-sub{font-size:.7rem;color:var(--text2);letter-spacing:1px}
+
+.result-title{
+  font-family:'Syne',sans-serif;
+  font-size:1.6rem;font-weight:800;
+  text-align:center;
+}
+.result-msg{font-size:.95rem;color:var(--text2);text-align:center;line-height:1.6}
+
+/* Stats grid */
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:.65rem;width:100%;
+}
+.stat-cell{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:.9rem;text-align:center;
+}
+.stat-val{
+  font-family:'Syne',sans-serif;
+  font-size:1.5rem;font-weight:800;
+}
+.stat-lbl{font-size:.72rem;color:var(--text2);margin-top:2px;letter-spacing:1px;text-transform:uppercase}
+
+/* Answers review */
+.review-list{width:100%;display:flex;flex-direction:column;gap:.5rem}
+.review-item{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:.75rem 1rem;
+  display:flex;align-items:flex-start;gap:.75rem;
+}
+.review-icon{font-size:1rem;margin-top:2px}
+.review-q{font-size:.82rem;color:var(--text2);margin-bottom:2px}
+.review-a{font-size:.88rem;font-weight:600;color:var(--text)}
+
+/* Action buttons */
+.action-row{display:flex;gap:.65rem;width:100%}
+.act-btn{
+  flex:1;padding:.85rem;
+  border-radius:var(--radius);
+  font-family:'Syne',sans-serif;
+  font-size:.9rem;font-weight:700;
+  cursor:pointer;transition:all .18s;
+  letter-spacing:.5px;
+}
+.act-btn.primary{
+  background:linear-gradient(135deg,var(--accent),#8b5cf6);
+  border:0;color:#fff;
+  box-shadow:0 4px 20px rgba(108,99,255,.3);
+}
+.act-btn.primary:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(108,99,255,.45)}
+.act-btn.secondary{
+  background:var(--surface2);
+  border:1.5px solid var(--border2);
+  color:var(--text);
+}
+.act-btn.secondary:hover{background:var(--surface);border-color:var(--accent);color:var(--accent)}
+
+/* Confetti canvas */
+#confetti-canvas{
+  position:fixed;inset:0;
+  pointer-events:none;z-index:99;
+}
+
+/* ══════════════════════════════════════
+   UTILITY
+══════════════════════════════════════ */
+.divider{
+  width:100%;height:1px;
+  background:var(--border);
+}
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<!-- ═══════════════ HOME SCREEN ═══════════════ -->
+<div class="screen active" id="screen-home">
+
+  <div class="logo-icon">🧠</div>
+  <h1>QuizMaster</h1>
+  <p class="subtitle">Test your knowledge across multiple categories. Beat the clock, build your streak.</p>
+
+  <div class="card" style="gap:1.2rem;display:flex;flex-direction:column">
+
+    <div class="section-label">Choose Category</div>
+    <div class="cat-grid" id="cat-grid"></div>
+
+    <div class="divider"></div>
+
+    <div class="section-label">Difficulty</div>
+    <div class="diff-row">
+      <button class="diff-btn easy active" data-diff="easy">🟢 Easy</button>
+      <button class="diff-btn medium" data-diff="medium">🟡 Medium</button>
+      <button class="diff-btn hard" data-diff="hard">🔴 Hard</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <button class="start-btn" id="start-btn" disabled>Select a category to start →</button>
+
+  </div>
+</div>
+
+<!-- ═══════════════ QUIZ SCREEN ═══════════════ -->
+<div class="screen" id="screen-quiz">
+
+  <!-- header -->
+  <div class="quiz-header" style="width:100%">
+    <div class="quiz-meta">
+      <span class="quiz-cat-label" id="q-cat-label">—</span>
+      <span class="quiz-diff-label" id="q-diff-label">—</span>
+    </div>
+    <div class="score-row">
+      <div class="badge"><span class="icon">⚡</span><span class="val" id="streak-val">0</span></div>
+      <div class="badge"><span class="icon">🏆</span><span class="val" id="score-val">0</span></div>
+    </div>
+    <div class="timer-wrap">
+      <div class="timer-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle class="timer-bg" cx="26" cy="26" r="22"/>
+          <circle class="timer-fg" id="timer-fg" cx="26" cy="26" r="22"/>
+        </svg>
+        <div class="timer-num" id="timer-num">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- progress -->
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span id="prog-text">Question 1 of 10</span>
+      <span id="prog-pct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <!-- question card -->
+  <div class="card" style="gap:1rem;display:flex;flex-direction:column">
+    <span class="q-number" id="q-num">Q1</span>
+    <div class="q-text" id="q-text">Loading...</div>
+    <div class="options" id="options-wrap"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn">Next Question →</button>
+  </div>
+
+</div>
+
+<!-- ═══════════════ RESULTS SCREEN ═══════════════ -->
+<div class="screen" id="screen-results">
+
+  <div class="result-circle">
+    <div class="result-pct" id="res-pct">—</div>
+    <div class="result-sub">SCORE</div>
+  </div>
+
+  <div class="result-title" id="res-title">—</div>
+  <p class="result-msg" id="res-msg">—</p>
+
+  <div class="stats-grid">
+    <div class="stat-cell">
+      <div class="stat-val" style="color:var(--green)" id="res-correct">—</div>
+      <div class="stat-lbl">Correct</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-val" style="color:var(--red)" id="res-wrong">—</div>
+      <div class="stat-lbl">Wrong</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-val" style="color:var(--yellow)" id="res-streak">—</div>
+      <div class="stat-lbl">Best Streak</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-val" style="color:var(--accent)" id="res-time">—</div>
+      <div class="stat-lbl">Avg Time</div>
+    </div>
+  </div>
+
+  <div class="card" style="display:flex;flex-direction:column;gap:.75rem">
+    <div class="section-label">Answer Review</div>
+    <div class="review-list" id="review-list"></div>
+  </div>
+
+  <div class="action-row">
+    <button class="act-btn secondary" id="home-btn">← Home</button>
+    <button class="act-btn primary" id="retry-btn">Play Again ↺</button>
+  </div>
+
+</div>
+
+<script>
+/* ══════════════════════════════════════════════
+   QUESTION BANK
+══════════════════════════════════════════════ */
+const CATEGORIES = {
+  science: {
+    name:'Science',icon:'🔬',
+    easy:[
+      {q:'What planet is known as the Red Planet?',opts:['Mars','Venus','Jupiter','Saturn'],ans:0,exp:'Mars appears red due to iron oxide on its surface.'},
+      {q:'What is H₂O commonly known as?',opts:['Salt','Water','Oxygen','Hydrogen'],ans:1,exp:'H₂O is the chemical formula for water.'},
+      {q:'How many bones are in the adult human body?',opts:['186','206','226','246'],ans:1,exp:'Adults have 206 bones; babies are born with ~270.'},
+      {q:'What gas do plants absorb from the air?',opts:['Oxygen','Nitrogen','Carbon Dioxide','Hydrogen'],ans:2,exp:'Plants absorb CO₂ during photosynthesis.'},
+      {q:'What is the nearest star to Earth?',opts:['Sirius','Betelgeuse','The Sun','Proxima Centauri'],ans:2,exp:'The Sun is our closest star, just 150 million km away.'},
+      {q:'Which organ pumps blood through the body?',opts:['Lungs','Liver','Kidney','Heart'],ans:3,exp:'The heart pumps blood through the circulatory system.'},
+      {q:'What force keeps us on the ground?',opts:['Magnetism','Gravity','Friction','Tension'],ans:1,exp:'Gravity is the force of attraction between objects with mass.'},
+      {q:'What is the hardest natural substance?',opts:['Gold','Iron','Diamond','Quartz'],ans:2,exp:'Diamond scores 10 on the Mohs hardness scale.'},
+    ],
+    medium:[
+      {q:'What is the speed of light in a vacuum (approx)?',opts:['300,000 km/s','150,000 km/s','500,000 km/s','1,000,000 km/s'],ans:0,exp:'Light travels at ~299,792 km/s in a vacuum.'},
+      {q:'Which element has the chemical symbol Au?',opts:['Silver','Aluminium','Gold','Argon'],ans:2,exp:'Au comes from the Latin word "Aurum" meaning gold.'},
+      {q:'What is the powerhouse of the cell?',opts:['Nucleus','Ribosome','Mitochondria','Golgi Apparatus'],ans:2,exp:'Mitochondria produce ATP, the cell\'s energy currency.'},
+      {q:'How many chromosomes do humans have?',opts:['23','46','48','44'],ans:1,exp:'Humans have 46 chromosomes in 23 pairs.'},
+      {q:'What is the most abundant gas in Earth\'s atmosphere?',opts:['Oxygen','Carbon Dioxide','Hydrogen','Nitrogen'],ans:3,exp:'Nitrogen makes up about 78% of Earth\'s atmosphere.'},
+      {q:'Which scientist developed the theory of general relativity?',opts:['Newton','Einstein','Bohr','Curie'],ans:1,exp:'Einstein published his general theory of relativity in 1915.'},
+      {q:'What is absolute zero in Celsius?',opts:['-100°C','-173°C','-273°C','-373°C'],ans:2,exp:'Absolute zero is −273.15°C or 0 Kelvin.'},
+      {q:'Which blood type is the universal donor?',opts:['A+','B+','AB+','O-'],ans:3,exp:'O negative blood can be given to anyone.'},
+    ],
+    hard:[
+      {q:'What is the Heisenberg Uncertainty Principle?',opts:['Energy cannot be created','Position and momentum cannot both be precisely known','Light has constant speed','Atoms are indivisible'],ans:1,exp:'It states that the more precisely position is known, the less precisely momentum can be known, and vice versa.'},
+      {q:'What particle mediates the electromagnetic force?',opts:['Gluon','W Boson','Photon','Graviton'],ans:2,exp:'Photons are the force carriers of the electromagnetic field.'},
+      {q:'What is the half-life of Carbon-14?',opts:['~1,000 years','~5,730 years','~10,000 years','~50,000 years'],ans:1,exp:'C-14\'s 5,730-year half-life makes it useful for dating organic materials.'},
+      {q:'Which enzyme unwinds DNA during replication?',opts:['Ligase','Polymerase','Helicase','Primase'],ans:2,exp:'Helicase breaks hydrogen bonds between base pairs to unwind the double helix.'},
+      {q:'What is the Chandrasekhar limit?',opts:['Max mass of a neutron star','Max mass of a white dwarf (~1.4 solar masses)','Min mass for nuclear fusion','Speed of sound in neutronium'],ans:1,exp:'Stars above ~1.4 solar masses cannot become stable white dwarfs and collapse further.'},
+      {q:'What does CRISPR stand for?',opts:['Clustered Regularly Interspaced Short Palindromic Repeats','Controlled RNA Integration System for Protein Repair','Complex Ribonucleic Integrated Sequence Protocol','None of these'],ans:0,exp:'CRISPR is a natural bacterial immune system repurposed for gene editing.'},
+      {q:'Which quantum number describes the shape of an orbital?',opts:['Principal (n)','Azimuthal (l)','Magnetic (ml)','Spin (ms)'],ans:1,exp:'The azimuthal quantum number l defines the orbital shape (s, p, d, f).'},
+      {q:'What is quantum entanglement?',opts:['Particles sharing the same location','Particles correlated such that measuring one instantly determines the other\'s state','Energy levels merging','Wave-particle duality'],ans:1,exp:'Entangled particles share a quantum state — measuring one collapses the superposition of both, regardless of distance.'},
+    ]
+  },
+  history: {
+    name:'History',icon:'🏛️',
+    easy:[
+      {q:'Who was the first US President?',opts:['Abraham Lincoln','Thomas Jefferson','George Washington','John Adams'],ans:2,exp:'George Washington served as the 1st US President (1789–1797).'},
+      {q:'In what year did World War II end?',opts:['1943','1944','1945','1946'],ans:2,exp:'WWII ended in 1945 — V-E Day (May 8) and V-J Day (September 2).'},
+      {q:'Which ancient wonder was located in Egypt?',opts:['Colosseum','Great Pyramid','Pantheon','Parthenon'],ans:1,exp:'The Great Pyramid of Giza is the only surviving ancient wonder.'},
+      {q:'Who invented the telephone?',opts:['Edison','Tesla','Bell','Marconi'],ans:2,exp:'Alexander Graham Bell patented the telephone in 1876.'},
+      {q:'Which empire was ruled by Julius Caesar?',opts:['Greek','Ottoman','Roman','Byzantine'],ans:2,exp:'Julius Caesar was a Roman dictator (100–44 BC).'},
+      {q:'The Berlin Wall fell in which year?',opts:['1987','1988','1989','1990'],ans:2,exp:'The Berlin Wall fell on November 9, 1989.'},
+      {q:'Who wrote the Declaration of Independence?',opts:['Benjamin Franklin','Thomas Jefferson','John Adams','James Madison'],ans:1,exp:'Thomas Jefferson was the principal author of the Declaration.'},
+      {q:'Which country was NOT part of the Allied Powers in WWII?',opts:['USA','UK','Japan','USSR'],ans:2,exp:'Japan was part of the Axis Powers along with Germany and Italy.'},
+    ],
+    medium:[
+      {q:'What year did the French Revolution begin?',opts:['1776','1789','1799','1815'],ans:1,exp:'The French Revolution began in 1789 with the storming of the Bastille.'},
+      {q:'Who was the Egyptian queen famous for her relationship with Julius Caesar?',opts:['Nefertiti','Hatshepsut','Cleopatra VII','Isis'],ans:2,exp:'Cleopatra VII was the last active ruler of the Ptolemaic Kingdom.'},
+      {q:'The Magna Carta was signed in which year?',opts:['1066','1215','1492','1588'],ans:1,exp:'King John of England signed the Magna Carta in 1215.'},
+      {q:'Which empire was the largest by land area in history?',opts:['British Empire','Roman Empire','Mongol Empire','Ottoman Empire'],ans:2,exp:'The Mongol Empire at its peak covered ~24 million km².'},
+      {q:'Who commanded the Confederate Army in the US Civil War?',opts:['Ulysses S. Grant','William Sherman','Robert E. Lee','Stonewall Jackson'],ans:2,exp:'Robert E. Lee was the top Confederate general.'},
+      {q:'In which city was Archduke Franz Ferdinand assassinated in 1914?',opts:['Vienna','Prague','Sarajevo','Belgrade'],ans:2,exp:'His assassination in Sarajevo triggered the start of WWI.'},
+      {q:'Which country first granted women the right to vote?',opts:['USA','UK','New Zealand','Finland'],ans:2,exp:'New Zealand granted women the right to vote in 1893.'},
+      {q:'The Silk Road primarily connected which two regions?',opts:['Europe and Africa','China and Europe','India and Americas','Middle East and South Asia'],ans:1,exp:'The Silk Road linked China to Europe via Central Asia.'},
+    ],
+    hard:[
+      {q:'What was the name of the treaty that ended World War I?',opts:['Treaty of Paris','Treaty of Versailles','Treaty of Vienna','Treaty of Ghent'],ans:1,exp:'The Treaty of Versailles (1919) officially ended WWI.'},
+      {q:'Which pharaoh built the temple complex at Abu Simbel?',opts:['Tutankhamun','Thutmose III','Ramesses II','Akhenaten'],ans:2,exp:'Ramesses II constructed Abu Simbel around 1264 BC.'},
+      {q:'The Peloponnesian War was fought between which two city-states?',opts:['Athens and Sparta','Corinth and Thebes','Argos and Macedon','Troy and Athens'],ans:0,exp:'Athens and Sparta fought from 431 to 404 BC.'},
+      {q:'Who was the first Holy Roman Emperor?',opts:['Otto I','Frederick Barbarossa','Charlemagne','Charles V'],ans:2,exp:'Charlemagne was crowned the first HRE in 800 AD.'},
+      {q:'The Defenestration of Prague (1618) triggered which war?',opts:['Thirty Years\' War','Seven Years\' War','War of Austrian Succession','Hundred Years\' War'],ans:0,exp:'When Bohemian nobles threw Catholic officials out of a window, the Thirty Years\' War began.'},
+      {q:'Which ancient library was the largest in the ancient world?',opts:['Library of Athens','Library of Alexandria','Library of Nineveh','Library of Carthage'],ans:1,exp:'The Library of Alexandria held hundreds of thousands of scrolls.'},
+      {q:'The Meiji Restoration (1868) occurred in which country?',opts:['China','Korea','Japan','Vietnam'],ans:2,exp:'The Meiji Restoration modernized Japan and restored imperial power.'},
+      {q:'Who was the last Tsar of Russia?',opts:['Alexander III','Nicholas II','Alexander II','Peter III'],ans:1,exp:'Nicholas II was the last Tsar, executed in 1918 after the revolution.'},
+    ]
+  },
+  geography: {
+    name:'Geography',icon:'🌍',
+    easy:[
+      {q:'What is the largest continent?',opts:['Africa','Europe','Asia','Australia'],ans:2,exp:'Asia covers ~44.6 million km², about 30% of Earth\'s land area.'},
+      {q:'What is the capital of France?',opts:['Berlin','Madrid','Rome','Paris'],ans:3,exp:'Paris has been France\'s capital since 987 AD.'},
+      {q:'Which is the longest river in the world?',opts:['Amazon','Nile','Yangtze','Mississippi'],ans:1,exp:'The Nile is ~6,650 km long, making it the world\'s longest river.'},
+      {q:'What is the smallest country in the world?',opts:['Monaco','San Marino','Vatican City','Liechtenstein'],ans:2,exp:'Vatican City is just 0.44 km².'},
+      {q:'Which ocean is the largest?',opts:['Atlantic','Indian','Arctic','Pacific'],ans:3,exp:'The Pacific Ocean covers more than 165 million km².'},
+      {q:'What is the capital of Japan?',opts:['Osaka','Kyoto','Tokyo','Hiroshima'],ans:2,exp:'Tokyo has been Japan\'s capital since 1869.'},
+      {q:'Mount Everest is in which mountain range?',opts:['Andes','Alps','Himalayas','Rockies'],ans:2,exp:'Everest sits on the Nepal-Tibet border in the Himalayas.'},
+      {q:'Which desert is the largest in the world?',opts:['Sahara','Arabian','Gobi','Antarctic'],ans:3,exp:'Antarctica is the largest desert (~14 million km²) — a cold desert.'},
+    ],
+    medium:[
+      {q:'Which country has the most time zones?',opts:['Russia','USA','China','France'],ans:3,exp:'France (including territories) spans 12 time zones.'},
+      {q:'What is the deepest lake in the world?',opts:['Lake Superior','Caspian Sea','Lake Baikal','Lake Titicaca'],ans:2,exp:'Lake Baikal in Russia is 1,642 m deep.'},
+      {q:'The Amazon River flows through which continent?',opts:['Africa','Asia','North America','South America'],ans:3,exp:'The Amazon flows ~6,400 km through South America.'},
+      {q:'Which strait separates Europe from Africa?',opts:['Strait of Hormuz','Bosphorus','Strait of Gibraltar','Strait of Malacca'],ans:2,exp:'The Strait of Gibraltar is only ~14 km wide at its narrowest.'},
+      {q:'What is the capital of Australia?',opts:['Sydney','Melbourne','Canberra','Brisbane'],ans:2,exp:'Canberra became the capital in 1913, chosen as a compromise between Sydney and Melbourne.'},
+      {q:'Which country has the most natural lakes?',opts:['Russia','USA','Brazil','Canada'],ans:3,exp:'Canada has ~31,700 lakes larger than 3 km² — more than any other nation.'},
+      {q:'The Sahara Desert is primarily in which continent?',opts:['Asia','South America','Africa','Australia'],ans:2,exp:'The Sahara spans 11 countries across North Africa.'},
+      {q:'Which is the tallest mountain in Africa?',opts:['Mount Kenya','Kilimanjaro','Mount Elgon','Rwenzori'],ans:1,exp:'Kilimanjaro stands at 5,895 m above sea level in Tanzania.'},
+    ],
+    hard:[
+      {q:'What is the capital of Kazakhstan?',opts:['Almaty','Astana (Nur-Sultan)','Shymkent','Karaganda'],ans:1,exp:'Astana (formerly Nur-Sultan) is the capital, moved from Almaty in 1997.'},
+      {q:'Through how many countries does the River Danube flow?',opts:['7','8','10','12'],ans:2,exp:'The Danube flows through 10 countries — more than any other river.'},
+      {q:'What is the Mariana Trench\'s deepest point called?',opts:['Hadal Zone','Challenger Deep','Abyssal Plain','Dead Depth'],ans:1,exp:'Challenger Deep reaches ~10,935 m — the deepest known point on Earth.'},
+      {q:'Which country is home to the most UNESCO World Heritage Sites?',opts:['China','France','Italy','Spain'],ans:2,exp:'Italy leads with 58 UNESCO World Heritage Sites.'},
+      {q:'The Drake Passage connects which two oceans?',opts:['Indian and Pacific','Atlantic and Pacific','Atlantic and Indian','Arctic and Atlantic'],ans:1,exp:'The Drake Passage between South America and Antarctica joins the Atlantic and Pacific.'},
+      {q:'What is the highest capital city in the world?',opts:['Thimphu','Quito','La Paz','Bogotá'],ans:2,exp:'La Paz, Bolivia sits at 3,640 m above sea level.'},
+      {q:'Which island nation is closest to the North Pole?',opts:['Iceland','Greenland','Svalbard','Faroe Islands'],ans:2,exp:'Svalbard (Norway) reaches 80°N — closer to the pole than any inhabited place.'},
+      {q:'The Atacama Desert is on which coast of South America?',opts:['East (Atlantic)','West (Pacific)','North (Caribbean)','South (Drake)'],ans:1,exp:'The Atacama runs along Chile\'s Pacific coast — one of the driest places on Earth.'},
+    ]
+  },
+  tech: {
+    name:'Tech',icon:'💻',
+    easy:[
+      {q:'What does "www" stand for?',opts:['World Wide Web','World Wide Wire','Web Wide World','Wide Web World'],ans:0,exp:'WWW = World Wide Web, invented by Tim Berners-Lee in 1989.'},
+      {q:'What does CPU stand for?',opts:['Central Process Unit','Central Processing Unit','Core Processing Unit','Computer Processing Unit'],ans:1,exp:'CPU is the Central Processing Unit — the brain of a computer.'},
+      {q:'Which company created the iPhone?',opts:['Samsung','Google','Apple','Microsoft'],ans:2,exp:'Apple released the first iPhone on June 29, 2007.'},
+      {q:'What does "AI" stand for?',opts:['Automated Intelligence','Artificial Intelligence','Advanced Interface','Automated Interface'],ans:1,exp:'AI stands for Artificial Intelligence.'},
+      {q:'What is the most popular programming language as of 2024?',opts:['Java','C++','Python','JavaScript'],ans:3,exp:'JavaScript consistently tops surveys like Stack Overflow\'s Developer Survey.'},
+      {q:'What does "HTML" stand for?',opts:['HyperText Markup Language','High Text Media Language','Hyper Transfer Markup Language','HyperText Media Link'],ans:0,exp:'HTML is HyperText Markup Language, the backbone of web pages.'},
+      {q:'Which company owns YouTube?',opts:['Meta','Microsoft','Amazon','Google'],ans:3,exp:'Google acquired YouTube in 2006 for $1.65 billion.'},
+      {q:'What does "RAM" stand for?',opts:['Random Access Memory','Read-Ahead Memory','Rapid Access Module','Random Application Memory'],ans:0,exp:'RAM (Random Access Memory) is your computer\'s short-term memory.'},
+    ],
+    medium:[
+      {q:'What does "API" stand for?',opts:['Application Protocol Interface','Application Programming Interface','Automated Programming Interface','Application Program Index'],ans:1,exp:'API = Application Programming Interface — allows software to communicate.'},
+      {q:'Which programming language is primarily used for iOS development?',opts:['Kotlin','Java','Swift','Objective-C'],ans:2,exp:'Swift, released by Apple in 2014, is the primary language for iOS apps.'},
+      {q:'What is the primary function of a DNS server?',opts:['Store web pages','Translate domain names to IP addresses','Manage email routing','Encrypt data packets'],ans:1,exp:'DNS (Domain Name System) maps human-readable domains to IP addresses.'},
+      {q:'What does "SQL" stand for?',opts:['Structured Query Language','Simple Query Logic','Standard Query Language','Sequential Query Language'],ans:0,exp:'SQL = Structured Query Language, used to manage relational databases.'},
+      {q:'What is the binary number of 10 in decimal?',opts:['1000','1010','1100','1001'],ans:1,exp:'10 in binary is 1010 (8+2=10).'},
+      {q:'Which protocol is used to send emails?',opts:['HTTP','FTP','SMTP','POP3'],ans:2,exp:'SMTP (Simple Mail Transfer Protocol) is for sending emails.'},
+      {q:'What is "open source" software?',opts:['Free-to-use software','Software with publicly available source code','Software without a license','Cloud-based software'],ans:1,exp:'Open source means the source code is publicly available to view, modify, and distribute.'},
+      {q:'What does "GPU" stand for?',opts:['General Processing Unit','Graphics Processing Unit','Global Protocol Unit','Graphical Program Utility'],ans:1,exp:'GPU = Graphics Processing Unit, handles rendering and increasingly AI workloads.'},
+    ],
+    hard:[
+      {q:'What is Big O notation O(log n) called?',opts:['Linear time','Quadratic time','Logarithmic time','Constant time'],ans:2,exp:'O(log n) is logarithmic time — runtime grows logarithmically with input size (e.g., binary search).'},
+      {q:'What does "HTTPS" add over "HTTP"?',opts:['Faster speeds','TLS/SSL encryption','Larger data packets','Compression'],ans:1,exp:'HTTPS uses TLS (Transport Layer Security) to encrypt data in transit.'},
+      {q:'What is a hash collision?',opts:['Two files with same name','Two inputs producing the same hash output','A server crash','A memory overflow'],ans:1,exp:'A collision occurs when a hash function maps two different inputs to the same output.'},
+      {q:'In machine learning, what is overfitting?',opts:['Model trains too slowly','Model performs well on training data but poorly on new data','Model uses too much memory','Model has too many layers'],ans:1,exp:'Overfitting means the model memorises training data instead of generalising.'},
+      {q:'What is the CAP theorem?',opts:['A distributed system can guarantee only 2 of: Consistency, Availability, Partition Tolerance','A network\'s maximum throughput','A security principle','A CPU scheduling algorithm'],ans:0,exp:'Brewer\'s CAP theorem states distributed systems must sacrifice one of CA or P.'},
+      {q:'What does "SOLID" stand for in software engineering?',opts:['5 security principles','5 object-oriented design principles','5 database normal forms','5 agile values'],ans:1,exp:'SOLID: Single responsibility, Open-closed, Liskov substitution, Interface segregation, Dependency inversion.'},
+      {q:'What is a race condition?',opts:['CPU speed benchmark','Bug from concurrent processes accessing shared resources in unexpected order','Memory fragmentation','Infinite loop'],ans:1,exp:'Race conditions occur in concurrent systems when output depends on unpredictable execution order.'},
+      {q:'What is the purpose of a blockchain\'s Merkle tree?',opts:['Store user wallets','Enable efficient and secure verification of data in large blocks','Encrypt transactions','Mine new coins'],ans:1,exp:'Merkle trees allow any change in data to be detected efficiently without downloading the entire blockchain.'},
+    ]
+  },
+  sports: {
+    name:'Sports',icon:'⚽',
+    easy:[
+      {q:'How many players are on a standard soccer (football) team on the field?',opts:['9','10','11','12'],ans:2,exp:'Each team has 11 players on the field in association football.'},
+      {q:'How many rings are on the Olympic flag?',opts:['4','5','6','7'],ans:1,exp:'The 5 rings represent the 5 continents of the world.'},
+      {q:'In which sport would you perform a slam dunk?',opts:['Volleyball','Basketball','Tennis','Baseball'],ans:1,exp:'A slam dunk is a basketball shot where the player dunks the ball through the hoop.'},
+      {q:'What country hosted the 2022 FIFA World Cup?',opts:['Russia','Brazil','Qatar','USA'],ans:2,exp:'Qatar hosted the 2022 FIFA World Cup from November to December.'},
+      {q:'How long is a standard marathon?',opts:['26.2 miles','24 miles','30 km','40 km'],ans:0,exp:'A marathon is 26.2 miles (42.195 km), based on the legendary run from Marathon to Athens.'},
+      {q:'In tennis, what is the term for zero points?',opts:['Nil','Zero','Love','Duck'],ans:2,exp:'"Love" means zero in tennis scoring, thought to derive from l\'oeuf (French for egg = 0).'},
+      {q:'How many players are in a baseball team on the field?',opts:['8','9','10','11'],ans:1,exp:'Each baseball team fields 9 players.'},
+      {q:'What sport uses a shuttlecock?',opts:['Squash','Badminton','Racquetball','Pickleball'],ans:1,exp:'Badminton is played with a shuttlecock (also called a birdie).'},
+    ],
+    medium:[
+      {q:'Which country has won the most FIFA World Cups?',opts:['Germany','Argentina','Italy','Brazil'],ans:3,exp:'Brazil has won 5 World Cups (1958, 1962, 1970, 1994, 2002).'},
+      {q:'In cricket, how many balls are in a standard over?',opts:['4','5','6','8'],ans:2,exp:'An over consists of 6 legal deliveries.'},
+      {q:'What is the maximum score in a perfect bowling game?',opts:['200','250','300','350'],ans:2,exp:'A perfect 300 game requires 12 consecutive strikes.'},
+      {q:'The "Fosbury Flop" is a technique in which sport?',opts:['Pole Vault','High Jump','Long Jump','Triple Jump'],ans:1,exp:'Dick Fosbury invented the back-first high jump technique at the 1968 Olympics.'},
+      {q:'How many Grand Slam tournaments are there in tennis?',opts:['2','3','4','5'],ans:2,exp:'The 4 Grand Slams: Australian Open, French Open, Wimbledon, US Open.'},
+      {q:'What is the diameter of a basketball hoop in inches?',opts:['16','18','20','22'],ans:1,exp:'An NBA basketball hoop is exactly 18 inches (45.7 cm) in diameter.'},
+      {q:'Which country invented the sport of rugby?',opts:['Australia','USA','England','Scotland'],ans:2,exp:'Rugby originated at Rugby School in Warwickshire, England, in 1823.'},
+      {q:'In which year did Muhammad Ali win his first Olympic gold medal?',opts:['1956','1960','1964','1968'],ans:1,exp:'Cassius Clay (later Muhammad Ali) won gold in light heavyweight boxing at the 1960 Rome Olympics.'},
+    ],
+    hard:[
+      {q:'What is the exact distance in meters of an Olympic swimming pool?',opts:['25m','50m','100m','75m'],ans:1,exp:'Olympic pools are exactly 50 meters long.'},
+      {q:'Which gymnast has won the most Olympic medals of all time?',opts:['Simone Biles','Nadia Comaneci','Larisa Latynina','Shannon Miller'],ans:2,exp:'Larisa Latynina (USSR) won 18 Olympic medals (9 gold) between 1956–1964.'},
+      {q:'In Formula 1, what does DRS stand for?',opts:['Dynamic Racing System','Drag Reduction System','Driver Response Signal','Direct Rear Spoiler'],ans:1,exp:'DRS (Drag Reduction System) opens a flap in the rear wing to reduce drag on straights.'},
+      {q:'What is the Elo rating system used for?',opts:['Football player valuation','Chess player rankings','Swimming race seeding','Basketball salary calculation'],ans:1,exp:'Arpad Elo\'s system rates chess players and is now widely used in other competitive games.'},
+      {q:'Which snooker player has won the most World Championships?',opts:['Ronnie O\'Sullivan','Stephen Hendry','Steve Davis','John Higgins'],ans:1,exp:'Stephen Hendry won 7 World Snooker Championships between 1992 and 1999.'},
+      {q:'What is the "Pythagorean expectation" in baseball?',opts:['A batting average formula','A predicted win% based on runs scored/allowed','A pitching ERA adjustment','A fielding metric'],ans:1,exp:'Bill James\'s formula estimates expected W% using runs scored²/(runs scored²+runs allowed²).'},
+      {q:'In cycling, what does "peloton" mean?',opts:['Mountain climb','Main group of riders','Time trial format','Team leader'],ans:1,exp:'Peloton is French for "little ball" — referring to the main cluster of riders in a race.'},
+      {q:'Which country has won the most Rugby World Cups?',opts:['England','Australia','New Zealand','South Africa'],ans:2,exp:'New Zealand (All Blacks) have won 3 Rugby World Cups (1987, 2011, 2015).'},
+    ]
+  },
+  movies: {
+    name:'Movies',icon:'🎬',
+    easy:[
+      {q:'Which film features the quote "May the Force be with you"?',opts:['Star Trek','Dune','Star Wars','Avatar'],ans:2,exp:'The phrase is iconic to the Star Wars franchise.'},
+      {q:'Who played Iron Man in the Marvel Cinematic Universe?',opts:['Chris Evans','Chris Hemsworth','Robert Downey Jr.','Mark Ruffalo'],ans:2,exp:'Robert Downey Jr. played Tony Stark/Iron Man from 2008 to 2019.'},
+      {q:'What animated film features a character named Simba?',opts:['Bambi','Jungle Book','The Lion King','Madagascar'],ans:2,exp:'Simba is the protagonist of Disney\'s The Lion King (1994).'},
+      {q:'Which film won the first ever Academy Award for Best Picture?',opts:['Wings','Sunrise','The Jazz Singer','Ben-Hur'],ans:0,exp:'Wings won Best Picture at the 1st Academy Awards in 1929.'},
+      {q:'Who directed the movie Titanic (1997)?',opts:['Steven Spielberg','George Lucas','James Cameron','Peter Jackson'],ans:2,exp:'James Cameron directed, wrote, and co-produced Titanic.'},
+      {q:'What is the highest-grossing film of all time (unadjusted)?',opts:['Avatar','Titanic','Avengers: Endgame','Star Wars: A New Hope'],ans:0,exp:'Avatar (2009, re-released 2022) holds the record at over $2.9 billion.'},
+      {q:'"You talkin\' to me?" is a quote from which film?',opts:['Goodfellas','The Godfather','Taxi Driver','Scarface'],ans:2,exp:'Robert De Niro improvised the iconic line in Taxi Driver (1976).'},
+      {q:'Which studio produced the Toy Story franchise?',opts:['DreamWorks','Universal','Disney','Pixar'],ans:3,exp:'Pixar Animation Studios produced Toy Story, released by Disney.'},
+    ],
+    medium:[
+      {q:'What is the name of the fictional country in Black Panther?',opts:['Zamunda','Narnia','Wakanda','Latveria'],ans:2,exp:'Wakanda is the technologically advanced nation home to T\'Challa/Black Panther.'},
+      {q:'Which director made the films Pulp Fiction and Reservoir Dogs?',opts:['Martin Scorsese','Francis Ford Coppola','Quentin Tarantino','David Fincher'],ans:2,exp:'Quentin Tarantino wrote and directed both films.'},
+      {q:'The phrase "I\'ll be back" is from which film franchise?',opts:['RoboCop','Terminator','Predator','Judge Dredd'],ans:1,exp:'Arnold Schwarzenegger\'s T-800 says the line in The Terminator (1984).'},
+      {q:'What year was the first Harry Potter film released?',opts:['1999','2000','2001','2002'],ans:2,exp:'Harry Potter and the Philosopher\'s Stone premiered in 2001.'},
+      {q:'Which 1993 Spielberg film won 7 Academy Awards?',opts:['Jurassic Park','Amistad','Schindler\'s List','Saving Private Ryan'],ans:2,exp:'Schindler\'s List won 7 Oscars including Best Picture and Best Director.'},
+      {q:'In The Matrix, which pill does Neo take — red or blue?',opts:['Blue (reality)','Red (truth)','Both','Neither'],ans:1,exp:'Neo takes the red pill to learn the truth about the Matrix.'},
+      {q:'Which actor played Forrest Gump?',opts:['Tom Cruise','Tom Hanks','John Travolta','Kevin Costner'],ans:1,exp:'Tom Hanks won his second consecutive Oscar for Forrest Gump (1994).'},
+      {q:'The film "No Country for Old Men" is based on a novel by which author?',opts:['Stephen King','Cormac McCarthy','John Grisham','Elmore Leonard'],ans:1,exp:'Cormac McCarthy wrote the 2005 novel; the 2007 film won 4 Oscars.'},
+    ],
+    hard:[
+      {q:'Who composed the iconic score for 2001: A Space Odyssey?',opts:['John Williams','Ennio Morricone','György Ligeti (existing music)','Hans Zimmer'],ans:2,exp:'Kubrick used existing classical pieces by Ligeti, Strauss, and Khachaturian rather than a new score.'},
+      {q:'What film technique did Orson Welles pioneer in Citizen Kane?',opts:['Jump cuts','Deep focus cinematography','Dutch angle','Handheld camera'],ans:1,exp:'DP Gregg Toland and Welles used deep focus so foreground and background are sharp simultaneously.'},
+      {q:'The "Kuleshov Effect" refers to what?',opts:['Sound design in film','Meaning created by editing two adjacent shots','Widescreen aspect ratios','Method acting'],ans:1,exp:'Lev Kuleshov demonstrated that context changes perception — the same face appears to show different emotions next to different images.'},
+      {q:'Which film holds the record for most Academy Award nominations (tied)?',opts:['All About Eve (1950) & Titanic (1997)','Titanic (1997) & La La Land (2016)','All About Eve (1950) & La La Land (2016)','Ben-Hur (1959) & Titanic (1997)'],ans:2,exp:'Both All About Eve (1950) and La La Land (2016) received 14 Oscar nominations (though Ben-Hur won the most).'},
+      {q:'What is the Japanese term for hand-drawn animation?',opts:['Manga','Anime','Sakuga','Douga'],ans:1,exp:'Anime (short for animation) refers to Japanese animated work; sakuga specifically refers to scenes of high-quality animation.'},
+      {q:'Which French New Wave director coined the concept of "auteur theory"?',opts:['Jean-Luc Godard','François Truffaut','Jean Renoir','Claude Chabrol'],ans:1,exp:'Truffaut\'s 1954 essay in Cahiers du Cinéma argued directors are the primary creative force.'},
+      {q:'In film, what does the "180-degree rule" govern?',opts:['Camera movement','Spatial continuity between shots','Maximum lens focal length','Screen time distribution'],ans:1,exp:'The rule maintains consistent spatial relationships by keeping the camera on one side of an imaginary axis.'},
+      {q:'What is the Bechdel Test?',opts:['Box office performance metric','Whether a film has two named women who talk to each other about something other than a man','MPAA rating criteria','Critical consensus score'],ans:1,exp:'Alison Bechdel\'s 1985 comic strip introduced the simple test that many mainstream films fail.'},
+    ]
+  }
+};
+
+/* ══════════════════════════════════════
+   DIFFICULTY CONFIG
+══════════════════════════════════════ */
+const DIFF_CONFIG = {
+  easy:   { time: 20, label: 'Easy',   cls: 'easy'   },
+  medium: { time: 15, label: 'Medium', cls: 'medium' },
+  hard:   { time: 10, label: 'Hard',   cls: 'hard'   },
+};
+const QUESTIONS_PER_GAME = 8;
+const KEYS = ['A','B','C','D'];
+
+/* ══════════════════════════════════════
+   STATE
+══════════════════════════════════════ */
+let selectedCat  = null;
+let selectedDiff = 'easy';
+let questions    = [];
+let qIndex       = 0;
+let score        = 0;
+let streak       = 0;
+let bestStreak   = 0;
+let answered     = false;
+let timerInterval= null;
+let timeLeft     = 0;
+let totalTime    = 0;
+let timeUsed     = [];
+let userAnswers  = [];
+
+/* ══════════════════════════════════════
+   INIT — build category grid
+══════════════════════════════════════ */
+const catGrid = document.getElementById('cat-grid');
+Object.entries(CATEGORIES).forEach(([key, cat]) => {
+  const card = document.createElement('div');
+  card.className = 'cat-card';
+  card.innerHTML = `<div class="cat-icon">${cat.icon}</div>
+                    <div class="cat-name">${cat.name}</div>
+                    <div class="cat-count">${QUESTIONS_PER_GAME} questions</div>`;
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedCat = key;
+    document.getElementById('start-btn').disabled = false;
+    document.getElementById('start-btn').textContent = `Start ${cat.name} Quiz →`;
+  });
+  catGrid.appendChild(card);
+});
+
+/* Difficulty buttons */
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedDiff = btn.dataset.diff;
+  });
+});
+
+/* ══════════════════════════════════════
+   START GAME
+══════════════════════════════════════ */
+document.getElementById('start-btn').addEventListener('click', startGame);
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function startGame(){
+  if(!selectedCat) return;
+  const pool = [...CATEGORIES[selectedCat][selectedDiff]];
+  shuffle(pool);
+  questions = pool.slice(0, QUESTIONS_PER_GAME);
+  qIndex = 0; score = 0; streak = 0; bestStreak = 0;
+  timeUsed = []; userAnswers = [];
+
+  // update labels
+  document.getElementById('q-cat-label').textContent = CATEGORIES[selectedCat].name;
+  const dl = document.getElementById('q-diff-label');
+  dl.textContent = DIFF_CONFIG[selectedDiff].label;
+  dl.className = 'quiz-diff-label ' + DIFF_CONFIG[selectedDiff].cls;
+
+  showScreen('quiz');
+  loadQuestion();
+}
+
+/* ══════════════════════════════════════
+   LOAD QUESTION
+══════════════════════════════════════ */
+function loadQuestion(){
+  answered = false;
+  const q = questions[qIndex];
+  totalTime = DIFF_CONFIG[selectedDiff].time;
+
+  // progress
+  const pct = Math.round((qIndex / questions.length) * 100);
+  document.getElementById('prog-text').textContent = `Question ${qIndex+1} of ${questions.length}`;
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+
+  // question
+  document.getElementById('q-num').textContent = `Q${qIndex+1}`;
+  document.getElementById('q-text').textContent = q.q;
+
+  // options — shuffle display order but keep track of correct
+  const indices = shuffle([0,1,2,3]);
+  const wrap = document.getElementById('options-wrap');
+  wrap.innerHTML = '';
+  indices.forEach((origIdx, dispIdx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.dataset.orig = origIdx;
+    btn.innerHTML = `<span class="option-key">${KEYS[dispIdx]}</span>
+                     <span class="option-text">${q.opts[origIdx]}</span>`;
+    btn.addEventListener('click', () => selectAnswer(btn, origIdx, q.ans));
+    wrap.appendChild(btn);
+  });
+
+  // feedback & next
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback'; fb.style.display = 'none'; fb.innerHTML = '';
+  document.getElementById('next-btn').style.display = 'none';
+
+  // score/streak display
+  document.getElementById('score-val').textContent = score;
+  document.getElementById('streak-val').textContent = streak;
+
+  // timer
+  startTimer(totalTime);
+}
+
+/* ══════════════════════════════════════
+   TIMER
+══════════════════════════════════════ */
+function startTimer(seconds){
+  clearInterval(timerInterval);
+  timeLeft = seconds;
+  const circumference = 2 * Math.PI * 22; // ~138.2
+  const fg = document.getElementById('timer-fg');
+  const num = document.getElementById('timer-num');
+
+  function tick(){
+    const frac = timeLeft / totalTime;
+    fg.style.strokeDashoffset = circumference * (1 - frac);
+    num.textContent = timeLeft;
+    // colour
+    if(frac > .5) fg.style.stroke = 'var(--accent)';
+    else if(frac > .25) fg.style.stroke = 'var(--yellow)';
+    else fg.style.stroke = 'var(--red)';
+
+    if(timeLeft <= 0){
+      clearInterval(timerInterval);
+      timeoutAnswer();
+    }
+    timeLeft--;
+  }
+  tick();
+  timerInterval = setInterval(tick, 1000);
+}
+
+function timeoutAnswer(){
+  if(answered) return;
+  answered = true;
+  const used = totalTime; // used full time
+  timeUsed.push(used);
+  userAnswers.push({q: questions[qIndex], chosen: -1, correct: false});
+
+  streak = 0;
+  document.getElementById('streak-val').textContent = streak;
+
+  // reveal correct
+  document.querySelectorAll('.option').forEach(btn => {
+    btn.classList.add('disabled');
+    if(parseInt(btn.dataset.orig) === questions[qIndex].ans){
+      btn.classList.add('correct');
+    } else {
+      btn.classList.add('dimmed');
+    }
+  });
+
+  showFeedback(false, '⏱️ Time\'s up!', questions[qIndex].exp);
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+/* ══════════════════════════════════════
+   SELECT ANSWER
+══════════════════════════════════════ */
+function selectAnswer(btn, chosen, correct){
+  if(answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+
+  const used = totalTime - timeLeft;
+  timeUsed.push(used);
+
+  const isCorrect = chosen === correct;
+  userAnswers.push({ q: questions[qIndex], chosen, correct: isCorrect });
+
+  // mark options
+  document.querySelectorAll('.option').forEach(opt => {
+    opt.classList.add('disabled');
+    const orig = parseInt(opt.dataset.orig);
+    if(orig === correct){
+      opt.classList.add('correct');
+    } else if(opt === btn && !isCorrect){
+      opt.classList.add('wrong');
+    } else {
+      opt.classList.add('dimmed');
+    }
+  });
+
+  if(isCorrect){
+    streak++;
+    bestStreak = Math.max(bestStreak, streak);
+    // bonus points: base 10 + time bonus + streak bonus
+    const timeBonus = Math.max(0, Math.floor((totalTime - used) / totalTime * 5));
+    const streakBonus = Math.min(streak - 1, 3);
+    score += 10 + timeBonus + streakBonus;
+    showFeedback(true, '✅ Correct!', questions[qIndex].exp);
+  } else {
+    streak = 0;
+    showFeedback(false, '❌ Wrong!', questions[qIndex].exp);
+  }
+
+  document.getElementById('score-val').textContent = score;
+  document.getElementById('streak-val').textContent = streak;
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function showFeedback(correct, title, exp){
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback ' + (correct ? 'correct' : 'wrong');
+  fb.style.display = 'block';
+  fb.innerHTML = `<strong>${title}</strong>${exp}`;
+}
+
+/* ══════════════════════════════════════
+   NEXT
+══════════════════════════════════════ */
+document.getElementById('next-btn').addEventListener('click', () => {
+  qIndex++;
+  if(qIndex >= questions.length){
+    showResults();
+  } else {
+    loadQuestion();
+  }
+});
+
+/* ══════════════════════════════════════
+   RESULTS
+══════════════════════════════════════ */
+function showResults(){
+  clearInterval(timerInterval);
+  const total   = questions.length;
+  const correct = userAnswers.filter(a => a.correct).length;
+  const pct     = Math.round((correct / total) * 100);
+  const avgTime = timeUsed.length ? Math.round(timeUsed.reduce((a,b)=>a+b,0)/timeUsed.length) : 0;
+
+  // percentage
+  const pctEl = document.getElementById('res-pct');
+  pctEl.textContent = pct + '%';
+  pctEl.className = 'result-pct ' + (pct>=80?'s-great':pct>=60?'s-good':pct>=40?'s-ok':'s-bad');
+
+  // title / message
+  const titles  = {s:'🔥 Genius!', a:'⭐ Excellent!', b:'👍 Good Job!', c:'😅 Keep Trying!', d:'📚 Study More!'};
+  const msgs    = {
+    s:`Perfect score territory! You clearly know your ${CATEGORIES[selectedCat].name}.`,
+    a:`Really solid performance. A few more sessions and you'll be unbeatable!`,
+    b:`Decent run! Review the ones you missed and come back stronger.`,
+    c:`Not quite there yet — practice makes perfect. Try again!`,
+    d:`Tough session. Hit the books and give it another shot!`,
+  };
+  const grade = pct>=90?'s':pct>=75?'a':pct>=60?'b':pct>=40?'c':'d';
+  document.getElementById('res-title').textContent = titles[grade];
+  document.getElementById('res-msg').textContent   = msgs[grade];
+
+  // stats
+  document.getElementById('res-correct').textContent = correct;
+  document.getElementById('res-wrong').textContent   = total - correct;
+  document.getElementById('res-streak').textContent  = bestStreak;
+  document.getElementById('res-time').textContent    = avgTime + 's';
+
+  // review
+  const rl = document.getElementById('review-list');
+  rl.innerHTML = '';
+  userAnswers.forEach(({ q, chosen, correct: isCorrect }) => {
+    const div = document.createElement('div');
+    div.className = 'review-item';
+    const chosenText = chosen >= 0 ? q.opts[chosen] : 'No answer (timeout)';
+    div.innerHTML = `
+      <div class="review-icon">${isCorrect ? '✅' : '❌'}</div>
+      <div>
+        <div class="review-q">${q.q}</div>
+        <div class="review-a">${isCorrect ? q.opts[q.ans] : `Your answer: ${chosenText} → Correct: ${q.opts[q.ans]}`}</div>
+      </div>`;
+    rl.appendChild(div);
+  });
+
+  showScreen('results');
+
+  // confetti if score >= 70%
+  if(pct >= 70) launchConfetti();
+}
+
+/* ══════════════════════════════════════
+   CONFETTI
+══════════════════════════════════════ */
+function launchConfetti(){
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx    = canvas.getContext('2d');
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const COLORS = ['#6c63ff','#ff6584','#00e5a0','#ffd166','#60d8ff','#fff'];
+  const pieces = Array.from({length:120}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * -canvas.height,
+    w: Math.random()*10+4,
+    h: Math.random()*6+2,
+    r: Math.random()*Math.PI*2,
+    rv: (Math.random()-.5)*0.15,
+    vx: (Math.random()-.5)*3,
+    vy: Math.random()*4+2,
+    color: COLORS[Math.floor(Math.random()*COLORS.length)],
+  }));
+
+  let frame;
+  const animate = () => {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    let alive = false;
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.r += p.rv; p.vy += 0.05;
+      if(p.y < canvas.height + 20) alive = true;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.r);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, 1 - p.y/canvas.height);
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+    });
+    if(alive) frame = requestAnimationFrame(animate);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  };
+  frame = requestAnimationFrame(animate);
+  setTimeout(() => { cancelAnimationFrame(frame); ctx.clearRect(0,0,canvas.width,canvas.height); }, 4000);
+}
+
+/* ══════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('active');
+    s.style.display = 'none';
+  });
+  const el = document.getElementById('screen-' + id);
+  el.style.display = 'flex';
+  // force reflow for animation
+  void el.offsetWidth;
+  el.classList.add('active');
+}
+
+document.getElementById('home-btn').addEventListener('click', () => {
+  clearInterval(timerInterval);
+  showScreen('home');
+});
+document.getElementById('retry-btn').addEventListener('click', () => {
+  clearInterval(timerInterval);
+  startGame();
+});
+
+/* keyboard shortcuts A B C D */
+document.addEventListener('keydown', e => {
+  const keyMap = {a:0, b:1, c:2, d:3};
+  const idx = keyMap[e.key.toLowerCase()];
+  if(idx !== undefined && !answered){
+    const opts = document.querySelectorAll('.option:not(.disabled)');
+    if(opts[idx]) opts[idx].click();
+  }
+  if((e.key === 'Enter' || e.key === ' ') && answered){
+    const nb = document.getElementById('next-btn');
+    if(nb.style.display !== 'none') nb.click();
+  }
+});
+</script>
+</body>
+</html>
